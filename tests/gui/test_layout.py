@@ -313,7 +313,8 @@ def test_build_controls_panel_places_gamut_compression_sections_on_advanced_tab(
 
     class FakeVBoxLayout:
         def __init__(self, _parent) -> None:
-            pass
+            _parent.layout = self
+            self.widgets = []
 
         def setContentsMargins(self, *_args) -> None:
             pass
@@ -321,8 +322,8 @@ def test_build_controls_panel_places_gamut_compression_sections_on_advanced_tab(
         def setSpacing(self, _spacing: int) -> None:
             pass
 
-        def addWidget(self, _widget) -> None:
-            pass
+        def addWidget(self, widget, *args, **kwargs) -> None:
+            self.widgets.append(widget)
 
     monkeypatch.setattr(napari_layout_module.QtWidgets, 'QVBoxLayout', FakeVBoxLayout)
     monkeypatch.setattr(napari_layout_module, '_wrap_scrollable', lambda widget: widget)
@@ -337,7 +338,7 @@ def test_build_controls_panel_places_gamut_compression_sections_on_advanced_tab(
         input_image='input_image',
         input_gamut_compress='input_gamut_compress',
         camera='camera',
-        simulation='simulation',
+        simulation=SimpleNamespace(action_bar=lambda: 'simulation_action_bar'),
         exposure_control='exposure_control',
         enlarger='enlarger',
         scanner='scanner',
@@ -358,7 +359,8 @@ def test_build_controls_panel_places_gamut_compression_sections_on_advanced_tab(
         display='display',
     )
 
-    panel = napari_layout_module.build_controls_panel(SimpleNamespace(), widgets)
+    container = napari_layout_module.build_controls_panel(SimpleNamespace(), widgets)
+    panel = container.layout.widgets[0]
 
     assert isinstance(panel, FakeTabWidget)
     tabs = {label: sections for label, sections in captured_tabs}

@@ -109,13 +109,24 @@ class SimulationPipeline:
         inject = inject or self.taps.inject or Tap.RGB_IN
         collect = collect or self.taps.collect or Tap.RGB_OUT
 
+        from spektrafilm.runtime.backend import get_backend
+        active_backend = get_backend(self.settings.backend)
+        if active_backend == "jax" and inject != Tap.RGB_IN:
+            import jax
+            image = jax.device_put(image)
+
         self.timings.clear()
         start = perf_counter()
         try:
-            return run_topology(
+            res = run_topology(
                 self._topology, inject, collect, image,
                 on_fire=self._record_node_timing,
             )
+            # If the collection tap didn't reach the scan stage (which naturally returns np.ndarray),
+            # convert back to numpy explicitly.
+            if active_backend == "jax":
+                res = np.asarray(res)
+            return res
         finally:
             self._last_elapsed_time = perf_counter() - start
 
@@ -192,6 +203,11 @@ class SimulationPipeline:
         image = np.double(np.array(image)[:, :, 0:3])
         image = self._filming_stage.auto_exposure(image)
         image = self._resize_service.crop_and_rescale(image)
+        
+        from spektrafilm.runtime.backend import get_backend
+        if get_backend(self.settings.backend) == "jax":
+            import jax
+            image = jax.device_put(image)
         return image
 
     def _record_node_timing(self, node: Node, elapsed: float) -> None:

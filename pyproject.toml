@@ -41,6 +41,7 @@ dependencies = [
     # package ships the `spektrafilm-lut` entry point, but they are not
     # required by the core runtime.
     "markdown~=3.7",
+    "jax>=0.10.2",
 ]
 
 [project.optional-dependencies]

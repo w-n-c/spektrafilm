@@ -29,9 +29,10 @@ def test_rgb_to_film_raw_passes_linear_sensitivity_to_hanatos2025(monkeypatch) -
         captured['sensitivity'] = np.asarray(sensitivity, dtype=float)
         return np.ones(rgb.shape, dtype=float)
 
-    monkeypatch.setattr(filming_module, 'rgb_to_raw_hanatos2025', fake_rgb_to_raw_hanatos2025)
-
     stage = object.__new__(filming_module.FilmingStage)
+    stage._xp = np
+    stage._backend = "numpy"
+    stage._rgb_to_raw_hanatos2025 = fake_rgb_to_raw_hanatos2025
     setattr(stage, '_film', SimpleNamespace(
         info=SimpleNamespace(reference_illuminant='D55'),
         data=SimpleNamespace(log_sensitivity=log_sensitivity),
